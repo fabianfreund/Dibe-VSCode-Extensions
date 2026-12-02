@@ -1,0 +1,103 @@
+{
+  "name": "onemoreroute-ship",
+  "displayName": "OneMoreRoute Ship",
+  "description": "Ship OneMoreRoute from a VS Code window (pnpm ship) and see the latest builds on the Dibe backend.",
+  "version": "0.2.2",
+  "publisher": "fabianfreund",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:scripts/ship.mjs",
+    "onWebviewPanel:omrShip.window"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "omrShip.open",
+        "title": "Ship: Open",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "omrShip.openWindow",
+        "title": "Ship: Open in its own window",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "omrShip.refresh",
+        "title": "Ship: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "omrShip.openTerminal",
+        "title": "Ship: Open the interactive menu in a terminal",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "omrShip.showLog",
+        "title": "Ship: Show the log",
+        "icon": "$(output)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "omrShip.open",
+          "when": "omrShip.enabled"
+        },
+        {
+          "command": "omrShip.openWindow",
+          "when": "omrShip.enabled"
+        },
+        {
+          "command": "omrShip.refresh",
+          "when": "omrShip.enabled"
+        },
+        {
+          "command": "omrShip.openTerminal",
+          "when": "omrShip.enabled"
+        },
+        {
+          "command": "omrShip.showLog",
+          "when": "omrShip.enabled"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "OneMoreRoute Ship",
+      "properties": {
+        "omrShip.endpoint": {
+          "type": "string",
+          "default": "",
+          "description": "The backend. Empty: DIBE_ENDPOINT from .env.release.local or the environment, else https://backend.gaming.dibe.agency."
+        },
+        "omrShip.buildsLimit": {
+          "type": "number",
+          "default": 25,
+          "minimum": 5,
+          "maximum": 100,
+          "description": "How many builds to list."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "codicons": "node scripts/codicons.mjs",
+    "build": "node scripts/codicons.mjs && tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.90.0",
+    "@vscode/codicons": "^0.0.36",
+    "@vscode/vsce": "^3.2.2",
+    "typescript": "^5.7.3"
+  }
+}
