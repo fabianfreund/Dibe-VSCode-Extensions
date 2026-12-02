@@ -52,7 +52,7 @@ const DEFAULT_GENERATED_DATA: ActionPanelFile = {
       actions: [
         {
           id: "npm-install",
-          label: "npm install",
+          label: "Install Dependencies",
           command: "npm install",
           description: "Install project dependencies"
         }
@@ -62,15 +62,7 @@ const DEFAULT_GENERATED_DATA: ActionPanelFile = {
 };
 
 const DEFAULT_USER_DATA: ActionPanelFile = {
-  categories: [
-    {
-      id: "custom",
-      label: "Custom",
-      description: "User-managed actions",
-      order: 1000,
-      actions: []
-    }
-  ]
+  categories: []
 };
 
 const DEFAULT_SKILL_CONTENT = `---
@@ -95,7 +87,7 @@ Do not overwrite:
 1. Inspect the workspace before changing actions.
 2. Keep setup, build, test, dev, packaging, and release actions that are clearly valid.
 3. Remove stale generated actions that no longer match the repo.
-4. Keep labels compact and commands practical.
+4. Use concise human-facing labels such as \`EAS Deploy\` or \`Install Dependencies\`, not the raw shell command.
 5. Preserve user-owned actions by leaving \`user-actions.json\` alone.
 `;
 
@@ -105,6 +97,7 @@ export async function ensureActionPanelFiles(workspaceFolder: vscode.WorkspaceFo
 
   await ensureFile(workspaceFolder, GENERATED_ACTIONS_FILE, DEFAULT_GENERATED_DATA);
   await ensureFile(workspaceFolder, USER_ACTIONS_FILE, DEFAULT_USER_DATA);
+  await migrateLegacyUserCategories(workspaceFolder);
   await ensureSkillFile(workspaceFolder);
 }
 
@@ -157,6 +150,54 @@ export async function addUserAction(
   await writeActionFile(workspaceFolder, USER_ACTIONS_FILE, userData);
 }
 
+export async function removeUserAction(
+  workspaceFolder: vscode.WorkspaceFolder,
+  actionId: string,
+  categoryId: string
+): Promise<boolean> {
+  await ensureActionPanelFiles(workspaceFolder);
+
+  const userData = await readActionFile(workspaceFolder, USER_ACTIONS_FILE);
+  const category = userData.categories.find((entry) => entry.id === categoryId);
+  if (!category) {
+    return false;
+  }
+
+  const nextActions = category.actions.filter((action) => action.id !== actionId);
+  if (nextActions.length === category.actions.length) {
+    return false;
+  }
+
+  category.actions = nextActions;
+  userData.categories = userData.categories.filter((entry) => entry.actions.length > 0);
+  await writeActionFile(workspaceFolder, USER_ACTIONS_FILE, userData);
+  return true;
+}
+
+export async function removeGeneratedAction(
+  workspaceFolder: vscode.WorkspaceFolder,
+  actionId: string,
+  categoryId: string
+): Promise<boolean> {
+  await ensureActionPanelFiles(workspaceFolder);
+
+  const generatedData = await readActionFile(workspaceFolder, GENERATED_ACTIONS_FILE);
+  const category = generatedData.categories.find((entry) => entry.id === categoryId);
+  if (!category) {
+    return false;
+  }
+
+  const nextActions = category.actions.filter((action) => action.id !== actionId);
+  if (nextActions.length === category.actions.length) {
+    return false;
+  }
+
+  category.actions = nextActions;
+  generatedData.categories = generatedData.categories.filter((entry) => entry.actions.length > 0);
+  await writeActionFile(workspaceFolder, GENERATED_ACTIONS_FILE, generatedData);
+  return true;
+}
+
 export async function openActionPanelDirectory(workspaceFolder: vscode.WorkspaceFolder): Promise<void> {
   await ensureActionPanelFiles(workspaceFolder);
   const generatedUri = getActionPanelFileUri(workspaceFolder, GENERATED_ACTIONS_FILE);
@@ -202,6 +243,17 @@ async function ensureFile(
     const contents = JSON.stringify(defaultData, null, 2);
     await vscode.workspace.fs.writeFile(fileUri, Buffer.from(contents, "utf8"));
   }
+}
+
+async function migrateLegacyUserCategories(workspaceFolder: vscode.WorkspaceFolder): Promise<void> {
+  const userData = await readActionFile(workspaceFolder, USER_ACTIONS_FILE);
+  const nextCategories = userData.categories.filter((category) => !(category.id === "custom" && category.actions.length === 0));
+
+  if (nextCategories.length === userData.categories.length) {
+    return;
+  }
+
+  await writeActionFile(workspaceFolder, USER_ACTIONS_FILE, { categories: nextCategories });
 }
 
 async function ensureSkillFile(workspaceFolder: vscode.WorkspaceFolder): Promise<void> {

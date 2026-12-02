@@ -2,7 +2,7 @@
   "name": "action-panel",
   "displayName": "Action Panel",
   "description": "A simple VS Code sidebar that reads actions from .dibe/action-panel and runs them in terminals.",
-  "version": "0.1.4",
+  "version": "0.1.8",
   "publisher": "fabianfreund",
   "engines": {
     "vscode": "^1.90.0"
@@ -15,7 +15,9 @@
     "onCommand:actionPanel.search",
     "onCommand:actionPanel.refresh",
     "onCommand:actionPanel.openConfig",
-    "onCommand:actionPanel.addUserAction"
+    "onCommand:actionPanel.addUserAction",
+    "onCommand:actionPanel.removeUserAction",
+    "onCommand:actionPanel.removeGeneratedAction"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -64,6 +66,16 @@
           "light": "media/play-light.svg",
           "dark": "media/play-dark.svg"
         }
+      },
+      {
+        "command": "actionPanel.removeUserAction",
+        "title": "Action Panel: Remove User Action",
+        "icon": "$(remove)"
+      },
+      {
+        "command": "actionPanel.removeGeneratedAction",
+        "title": "Action Panel: Remove Generated Action",
+        "icon": "$(remove)"
       }
     ],
     "menus": {
@@ -87,6 +99,18 @@
           "command": "actionPanel.addUserAction",
           "when": "view == actionPanel.sidebar",
           "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "actionPanel.removeUserAction",
+          "when": "view == actionPanel.sidebar && viewItem == actionPanel.action.user",
+          "group": "inline"
+        },
+        {
+          "command": "actionPanel.removeGeneratedAction",
+          "when": "view == actionPanel.sidebar && viewItem == actionPanel.action.generated",
+          "group": "inline"
         }
       ]
     }

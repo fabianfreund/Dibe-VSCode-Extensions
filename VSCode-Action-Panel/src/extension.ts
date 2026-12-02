@@ -8,6 +8,8 @@ import {
   ensureActionPanelFiles,
   loadActionData,
   openActionPanelDirectory,
+  removeGeneratedAction,
+  removeUserAction,
   toId
 } from "./model";
 
@@ -15,9 +17,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const currentVersion = getExtensionVersion(context);
   const installState = await updateInstallState(context, currentVersion);
   const treeProvider = new ActionPanelTreeProvider(installState);
+  const treeView = vscode.window.createTreeView("actionPanel.sidebar", { treeDataProvider: treeProvider });
 
   context.subscriptions.push(
-    vscode.window.registerTreeDataProvider("actionPanel.sidebar", treeProvider),
+    treeView,
     vscode.commands.registerCommand("actionPanel.refresh", async () => {
       await treeProvider.refresh();
     }),
@@ -41,7 +44,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
       const categoryLabel = await vscode.window.showInputBox({
         prompt: "Category name",
-        placeHolder: "Custom"
+        placeHolder: "Local"
       });
 
       if (!categoryLabel) {
@@ -88,19 +91,74 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await treeProvider.refresh();
       vscode.window.showInformationMessage(`Added "${label}" to ${categoryLabel}.`);
     }),
-    vscode.commands.registerCommand("actionPanel.runAction", async (action: MergedActionDefinition) => {
+    vscode.commands.registerCommand("actionPanel.runAction", async (action?: MergedActionDefinition) => {
+      const target = getActionFromTreeSelection(treeView, action);
+      if (!target) {
+        return;
+      }
+
       const workspaceFolder = getWorkspaceFolder();
       if (!workspaceFolder) {
         return;
       }
 
       const terminal = vscode.window.createTerminal({
-        name: `Action Panel: ${action.label}`,
-        cwd: resolveWorkingDirectory(workspaceFolder, action.workingDirectory)
+        name: `Action Panel: ${target.label}`,
+        cwd: resolveWorkingDirectory(workspaceFolder, target.workingDirectory)
       });
 
       terminal.show(true);
-      terminal.sendText(buildCommandLine(action), true);
+      terminal.sendText(buildCommandLine(target), true);
+    }),
+    vscode.commands.registerCommand("actionPanel.removeUserAction", async (action?: MergedActionDefinition) => {
+      const target = getActionFromTreeSelection(treeView, action);
+      const workspaceFolder = getWorkspaceFolder();
+      if (!workspaceFolder || !target || target.source !== "user") {
+        return;
+      }
+
+      const confirmed = await vscode.window.showWarningMessage(
+        `Remove user action "${target.label}"?`,
+        { modal: true },
+        "Remove"
+      );
+
+      if (confirmed !== "Remove") {
+        return;
+      }
+
+      const removed = await removeUserAction(workspaceFolder, target.id, target.categoryId);
+      if (!removed) {
+        void vscode.window.showWarningMessage(`User action "${target.label}" was not found.`);
+        return;
+      }
+
+      await treeProvider.refresh();
+    }),
+    vscode.commands.registerCommand("actionPanel.removeGeneratedAction", async (action?: MergedActionDefinition) => {
+      const target = getActionFromTreeSelection(treeView, action);
+      const workspaceFolder = getWorkspaceFolder();
+      if (!workspaceFolder || !target || target.source !== "generated") {
+        return;
+      }
+
+      const confirmed = await vscode.window.showWarningMessage(
+        `Remove generated action "${target.label}"?`,
+        { modal: true },
+        "Remove"
+      );
+
+      if (confirmed !== "Remove") {
+        return;
+      }
+
+      const removed = await removeGeneratedAction(workspaceFolder, target.id, target.categoryId);
+      if (!removed) {
+        void vscode.window.showWarningMessage(`Generated action "${target.label}" was not found.`);
+        return;
+      }
+
+      await treeProvider.refresh();
     })
   );
 
@@ -151,9 +209,16 @@ class ActionPanelTreeProvider implements vscode.TreeDataProvider<ActionPanelItem
 
   getChildren(element?: ActionPanelItem): Thenable<ActionPanelItem[]> {
     if (!element) {
+      const topLevelCustomActions = this.actionData.categories
+        .filter((category) => isLegacyCustomCategory(category))
+        .flatMap((category) => category.actions.map((action) => new ActionTreeItem(action)));
+
       return Promise.resolve([
         new UpgradeStatusTreeItem(this.installState),
-        ...this.actionData.categories.map((category) => new CategoryTreeItem(category))
+        ...this.actionData.categories
+          .filter((category) => !isLegacyCustomCategory(category))
+          .map((category) => new CategoryTreeItem(category)),
+        ...topLevelCustomActions
       ]);
     }
 
@@ -184,22 +249,28 @@ class UpgradeStatusTreeItem extends ActionPanelItem {
 class CategoryTreeItem extends ActionPanelItem {
   constructor(readonly category: MergedActionCategory) {
     super(category.label, vscode.TreeItemCollapsibleState.Expanded);
-    this.contextValue = "actionPanel.category";
+    this.contextValue = category.source === "user" ? "actionPanel.category.user" : "actionPanel.category";
     this.description = category.description;
     this.tooltip = category.description ?? category.label;
-    this.iconPath = new vscode.ThemeIcon("folder-library");
+    this.iconPath = category.source === "user"
+      ? new vscode.ThemeIcon("folder", new vscode.ThemeColor("charts.green"))
+      : new vscode.ThemeIcon("folder-library");
   }
 }
 
 class ActionTreeItem extends ActionPanelItem {
   constructor(readonly action: MergedActionDefinition) {
     super(action.label, vscode.TreeItemCollapsibleState.None);
-    this.contextValue = "actionPanel.action";
-    this.description = action.command;
+    this.contextValue = action.source === "user"
+      ? "actionPanel.action.user"
+      : "actionPanel.action.generated";
+    this.description = action.description;
     this.tooltip = new vscode.MarkdownString(
       [`**${action.command}**`, action.description].filter(Boolean).join("\n\n")
     );
-    this.iconPath = new vscode.ThemeIcon("play-circle");
+    this.iconPath = action.source === "user"
+      ? new vscode.ThemeIcon("play-circle", new vscode.ThemeColor("charts.green"))
+      : new vscode.ThemeIcon("play-circle");
     this.command = {
       command: "actionPanel.runAction",
       title: "Run Action",
@@ -242,6 +313,22 @@ function resolveWorkingDirectory(
 function buildCommandLine(action: MergedActionDefinition): string {
   const extraArgs = action.args?.join(" ") ?? "";
   return [action.command, extraArgs].filter(Boolean).join(" ");
+}
+
+function getActionFromTreeSelection(
+  treeView: vscode.TreeView<ActionPanelItem>,
+  action?: MergedActionDefinition
+): MergedActionDefinition | undefined {
+  if (action) {
+    return action;
+  }
+
+  const selected = treeView.selection[0];
+  return selected instanceof ActionTreeItem ? selected.action : undefined;
+}
+
+function isLegacyCustomCategory(category: MergedActionCategory): boolean {
+  return category.source === "user" && category.id === "custom";
 }
 
 async function showActionSearch(): Promise<void> {

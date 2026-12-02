@@ -44,7 +44,10 @@ Keep the list compact. Avoid adding redundant aliases, one-off debug commands, o
 - Read and write `.dibe/action-panel/generated-actions.json`
 - Use the nested shape: top-level `categories`, each with `actions`
 - Prefer stable category ids and action ids
-- Prefer labels that read well in the sidebar
+- Prefer concise human-facing labels that read well in the sidebar
+- Avoid using the raw shell command as the label when a clearer name exists
+- Good labels: `EAS Deploy`, `EAS Build iOS`, `Install Dependencies`, `Package Extension`
+- Keep the raw shell command in `command`, not in `label`
 - Use workspace-relative `workingDirectory` only when needed
 - Keep ordering deterministic
 

@@ -8,7 +8,7 @@
       "actions": [
         {
           "id": "npm-install",
-          "label": "npm install",
+          "label": "Install Dependencies",
           "command": "npm install",
           "description": "Install extension dependencies"
         }
@@ -22,13 +22,13 @@
       "actions": [
         {
           "id": "npm-run-build",
-          "label": "npm run build",
+          "label": "Build Extension",
           "command": "npm run build",
           "description": "Compile the extension"
         },
         {
           "id": "npm-run-watch",
-          "label": "npm run watch",
+          "label": "Watch Extension",
           "command": "npm run watch",
           "description": "Compile continuously while editing"
         }
@@ -42,13 +42,13 @@
       "actions": [
         {
           "id": "npm-run-package",
-          "label": "npm run package",
+          "label": "Package Extension",
           "command": "npm run package",
           "description": "Create the VSIX package"
         },
         {
           "id": "install-local-vsix",
-          "label": "Install local VSIX",
+          "label": "Install Latest VSIX",
           "command": "code --install-extension \"$(ls -t action-panel-*.vsix | head -n 1)\"",
           "description": "Install the newest packaged extension into VS Code"
         }
