@@ -86,7 +86,7 @@
       <div class="field"><label>Systems</label><div class="chips">${chips}</div></div>
       ${release ? `
         <label class="checkbox ${running ? 'disabled' : ''}"><input type="checkbox" data-downloads ${ui.downloads ? 'checked' : ''} ${running ? 'disabled' : ''}><span>itch.io downloads (mac, Windows, Linux)</span></label>
-        <p class="hint">${icon('info')}<span>A release also sends itch.io html and the content to <b>latest</b>.</span></p>` : r && r.channel ? `<p class="hint">${icon('info')}<span>The content goes to <b>beta</b>; itch.io only at a release.</span></p>` : ''}
+        <p class="hint">${icon('info')}<span>A release also sends itch.io html and the content to <b>latest</b>.</span></p>` : r && r.channel ? `<p class="hint">${icon('info')}<span>The content goes to <b>${esc(r.channel)}</b>; itch.io only at a release.</span></p>` : ''}
       ${s.blockers.length && !running ? `<ul class="blockers">${s.blockers.map((/** @type {string} */ b) => `<li>${icon('circle-slash')}${esc(b)}</li>`).join('')}</ul>` : ''}
       <button class="btn primary wide" data-ship ${blocked || !ui.platforms.length ? 'disabled' : ''}>${icon('rocket')}<span>Ship ${target}</span></button>
       <button class="btn secondary wide" data-terminal ${running ? 'disabled' : ''}>${icon('terminal')}<span>Interactive menu (bump, switch branch)</span></button>`;

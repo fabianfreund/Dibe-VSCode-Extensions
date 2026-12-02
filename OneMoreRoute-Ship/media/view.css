@@ -67,6 +67,7 @@ code, pre { font-family: var(--mono); font-size: calc(var(--vscode-font-size) - 
 .badge .codicon { font-size: 10px; vertical-align: 0; }
 .badge.ch-latest { color: var(--vscode-charts-green, var(--ok)); border-color: currentColor; }
 .badge.ch-development { color: var(--vscode-charts-blue, #3794ff); border-color: currentColor; }
+.badge.ch-staging { color: var(--vscode-charts-orange, #d18616); border-color: currentColor; }
 .badge.ch-beta { color: var(--vscode-charts-purple, #b180d7); border-color: currentColor; }
 .badge.st-published { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); border-color: transparent; }
 .badge.st-draft { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); border-color: transparent; }

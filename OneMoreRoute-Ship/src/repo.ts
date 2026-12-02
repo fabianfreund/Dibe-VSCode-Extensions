@@ -5,13 +5,17 @@ import { join } from 'node:path';
 
 export const DEFAULT_ENDPOINT = 'https://backend.gaming.dibe.agency';
 
+/** The channel each branch ships to, as `CHANNELS` of scripts/ship.mjs has it. */
+const CHANNELS = { development: 'development', staging: 'staging', master: 'latest' } as const;
+export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS];
+
 export interface RepoState {
   root: string;
   branch: string;
   version: string;
   /** The version a ship of HEAD would publish on its channel (as scripts/version.mjs has it). */
   buildVersion: string;
-  channel: 'latest' | 'development' | null;
+  channel: Channel | null;
   release: boolean;
   dirty: string[];
   ahead: number;
@@ -70,14 +74,15 @@ export async function readRepo(root: string, configuredEndpoint: string, fetch: 
   ]);
   const version = readVersion(root);
   const release = branch === 'master';
-  const channel = release ? 'latest' : branch === 'development' ? 'development' : null;
+  const channel: Channel | null = Object.hasOwn(CHANNELS, branch) ? CHANNELS[branch as keyof typeof CHANNELS] : null;
   const stamp = new Date(Number(at) * 1000).toISOString().replace(/\D/g, '').slice(0, 14);
   const [ahead, behind] = counts ? counts.split(/\s+/).map(Number) : [0, 0];
   return {
     root,
     branch,
     version,
-    buildVersion: release ? version : `${version}-dev.${stamp}`,
+    // As buildVersion of scripts/version.mjs: staging is a beta, the rest of the work a dev build.
+    buildVersion: release ? version : `${version}-${channel === 'staging' ? 'beta' : 'dev'}.${stamp}`,
     channel,
     release,
     dirty: status ? status.split('\n').filter(Boolean) : [],
