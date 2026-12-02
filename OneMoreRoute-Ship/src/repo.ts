@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 export const DEFAULT_ENDPOINT = 'https://backend.gaming.dibe.agency';
 
-/** The channel each branch ships to, as `CHANNELS` of scripts/ship.mjs has it. */
-const CHANNELS = { development: 'development', staging: 'staging', master: 'latest' } as const;
+/** The channel each branch ships to, as `CHANNELS` of scripts/ship.mjs has it: `development` is not shipped (2026-12-02). */
+const CHANNELS = { staging: 'staging', master: 'latest' } as const;
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS];
 
 export interface RepoState {
@@ -81,8 +81,8 @@ export async function readRepo(root: string, configuredEndpoint: string, fetch: 
     root,
     branch,
     version,
-    // As buildVersion of scripts/version.mjs: staging is a beta, the rest of the work a dev build.
-    buildVersion: release ? version : `${version}-${channel === 'staging' ? 'beta' : 'dev'}.${stamp}`,
+    // As buildVersion of scripts/version.mjs: staging is a beta.
+    buildVersion: release ? version : `${version}-beta.${stamp}`,
     channel,
     release,
     dirty: status ? status.split('\n').filter(Boolean) : [],

@@ -2,7 +2,7 @@
   "name": "onemoreroute-ship",
   "displayName": "OneMoreRoute Ship",
   "description": "Ship OneMoreRoute from a VS Code window (pnpm ship) and see the latest builds on the Dibe backend.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "fabianfreund",
   "license": "UNLICENSED",
   "private": true,

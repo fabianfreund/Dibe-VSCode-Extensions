@@ -204,7 +204,7 @@ export class ShipView implements vscode.WebviewPanelSerializer {
 /** What ship.mjs would refuse, said before it starts. */
 export function blockers(r: RepoState, builds: Builds | null): string[] {
   const out: string[] = [];
-  if (!r.channel) out.push(`Ship from development, staging or master, not ${r.branch}.`);
+  if (!r.channel) out.push(`${r.branch === 'development' ? 'development is not shipped: the cut takes it to staging.' : `Ship from staging or master, not ${r.branch}.`}`);
   if (r.dirty.length) out.push(`Commit first (${r.dirty.length} changed file${r.dirty.length > 1 ? 's' : ''}).`);
   if (r.noUpstream) out.push('No origin branch to compare with.');
   else if (r.ahead || r.behind) out.push(`Push or pull first (${r.ahead} ahead, ${r.behind} behind).`);

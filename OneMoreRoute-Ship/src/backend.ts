@@ -35,7 +35,7 @@ async function get<T>(endpoint: string, key: string, path: string): Promise<T> {
 
 export async function readBuilds(endpoint: string, key: string, limit: number): Promise<Builds> {
   const channels = await get<{ channels: Channel[] }>(endpoint, key, '/api/v1/builds/channels').catch(() => ({ channels: [] as Channel[] }));
-  const names = channels.channels.length ? channels.channels.map((c) => c.name) : ['latest', 'development'];
+  const names = channels.channels.length ? channels.channels.map((c) => c.name) : ['latest', 'staging'];
   // A list per channel: the newest builds of all channels together would leave a quiet channel (latest) out.
   const lists = await Promise.all(names.map((c) => get<{ feedUrl: string; builds: Build[] }>(endpoint, key, `/api/v1/builds?channel=${encodeURIComponent(c)}&limit=${limit}`)));
   const slim = (b: Build): Build => ({
